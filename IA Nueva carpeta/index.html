@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="description" content="Real-time digital LED financial ticker displaying stocks, crypto and ETFs">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>LED Financial Ticker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/dseg@0.46.0/css/dseg.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- API Key Setup Screen -->
+  <div id="setup-screen" class="setup-screen hidden">
+    <div class="setup-card">
+      <div class="setup-logo">⚡</div>
+      <h1 data-i18n="setup_title">LED Financial Ticker</h1>
+      <p data-i18n="setup_desc">Enter your free <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub.io</a> API key to get started</p>
+      <input type="text" id="api-key-input" placeholder="Finnhub API Key" autocomplete="off">
+      <button id="save-key-btn" onclick="saveApiKey()" data-i18n="setup_btn">Launch Ticker</button>
+      <span class="setup-hint" data-i18n="setup_hint">Free tier: 60 requests/min — more than enough!</span>
+    </div>
+  </div>
+
+  <!-- Main Ticker Display -->
+  <div id="ticker-app" class="ticker-app hidden">
+    <!-- Header bar -->
+    <div class="header-bar">
+      <div class="header-left">
+        <span class="led-dot"></span>
+        <span class="header-title" data-i18n="header_title">LIVE MARKET DATA</span>
+      </div>
+      <div class="header-right">
+        <div class="casio-clock">
+          <div class="clock-group">
+            <span id="weather-icon" class="clock-alpha">WTH</span>
+            <span id="weather-temp" class="clock-digit">00</span>
+            <span class="clock-alpha">°</span>
+          </div>
+          <span class="clock-divider">|</span>
+          <div class="clock-group">
+            <span id="clock-day" class="clock-alpha">DAY</span>
+            <span id="clock-date" class="clock-alpha">00/00</span>
+            <span id="clock-time" class="clock-digit clock-time">00:00:00</span>
+          </div>
+        </div>
+        <button id="settings-btn" class="settings-btn" onclick="openSettings()" aria-label="Settings">⚙</button>
+      </div>
+    </div>
+
+    <!-- Dynamic ticker rows container -->
+    <div id="rows-container" class="rows-container"></div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <span id="status-text" class="status-text" data-i18n="status_connecting">Connecting...</span>
+      <span id="last-update" class="last-update"></span>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden" onclick="closeSettingsOutside(event)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙ <span data-i18n="settings_title">Settings</span></h2>
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+      </div>
+
+      <!-- Language -->
+      <div class="modal-section">
+        <label data-i18n="settings_lang">Language / Idioma</label>
+        <div class="lang-selector">
+          <button id="lang-en" class="lang-btn" onclick="setLanguage('en')">English</button>
+          <button id="lang-es" class="lang-btn" onclick="setLanguage('es')">Español</button>
+        </div>
+      </div>
+
+      <!-- Theme -->
+      <div class="modal-section">
+        <label data-i18n="settings_theme">Theme</label>
+        <div class="theme-selector">
+          <button id="theme-light" class="theme-btn" onclick="setTheme('light')" data-i18n="theme_light">Light</button>
+          <button id="theme-pastel" class="theme-btn" onclick="setTheme('pastel')" data-i18n="theme_pastel">Pastel</button>
+          <button id="theme-blue" class="theme-btn" onclick="setTheme('blue')" data-i18n="theme_blue">Blue</button>
+          <button id="theme-wallstreet" class="theme-btn" onclick="setTheme('wallstreet')" data-i18n="theme_wallstreet">Wall St.</button>
+        </div>
+      </div>
+
+      <!-- API Key -->
+      <div class="modal-section">
+        <label data-i18n="settings_apikey">API Key</label>
+        <div class="input-row">
+          <input type="text" id="settings-api-key" placeholder="Finnhub API Key">
+          <button onclick="updateApiKey()" data-i18n="btn_save">Save</button>
+        </div>
+      </div>
+
+      <!-- Visible Rows -->
+      <div class="modal-section">
+        <label data-i18n="settings_visible_rows">Visible Rows</label>
+        <div class="lang-selector">
+          <button id="vis-0" class="rc-btn" onclick="toggleRow(0)">1</button>
+          <button id="vis-1" class="rc-btn" onclick="toggleRow(1)">2</button>
+          <button id="vis-2" class="rc-btn" onclick="toggleRow(2)">3</button>
+          <button id="vis-3" class="rc-btn" onclick="toggleRow(3)" data-i18n="row_news_btn">4 (News)</button>
+        </div>
+      </div>
+
+      <!-- Per-row tabs -->
+      <div class="row-tabs">
+        <button id="tab-0" class="row-tab active" onclick="selectRowTab(0)"><span data-i18n="tab_row">Row</span> 1</button>
+        <button id="tab-1" class="row-tab" onclick="selectRowTab(1)"><span data-i18n="tab_row">Row</span> 2</button>
+        <button id="tab-2" class="row-tab" onclick="selectRowTab(2)"><span data-i18n="tab_row">Row</span> 3</button>
+        <button id="tab-3" class="row-tab" onclick="selectRowTab(3)"><span data-i18n="tab_row">Row</span> 4</button>
+      </div>
+
+      <!-- Per-row settings panel -->
+      <div id="row-settings-panel" class="row-settings-panel">
+        <div id="settings-add-symbol" class="modal-section">
+          <label><span data-i18n="add_symbol_to">Add Symbol to</span> <span id="row-label">Row 1</span></label>
+          <div class="input-row">
+            <input type="text" id="add-symbol-input" placeholder="e.g. AAPL, BINANCE:BTCUSDT" onkeydown="if(event.key==='Enter')addSymbol()">
+            <button onclick="addSymbol()" data-i18n="btn_add">Add</button>
+          </div>
+          <div class="symbol-hints">
+            <span data-i18n="stocks_hint">Stocks: AAPL, MSFT</span>
+            <span data-i18n="crypto_hint">Crypto: BINANCE:BTCUSDT</span>
+            <span data-i18n="etf_hint">ETFs: SPY, QQQ</span>
+          </div>
+        </div>
+
+        <div id="settings-watchlist" class="modal-section">
+          <label><span data-i18n="tickers_in">Tickers in</span> <span class="current-row-label">Row 1</span></label>
+          <div id="watchlist" class="watchlist"></div>
+        </div>
+
+        <div id="settings-news-category" class="modal-section hidden">
+          <label data-i18n="news_category">News Category</label>
+          <div class="category-selector">
+            <button id="cat-general" class="cat-btn" onclick="setNewsCategory('general')" data-i18n="cat_general">General</button>
+            <button id="cat-crypto" class="cat-btn" onclick="setNewsCategory('crypto')" data-i18n="cat_crypto">Crypto</button>
+            <button id="cat-forex" class="cat-btn" onclick="setNewsCategory('forex')" data-i18n="cat_forex">Forex</button>
+            <button id="cat-merger" class="cat-btn" onclick="setNewsCategory('merger')" data-i18n="cat_merger">Mergers</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <label><span data-i18n="scroll_speed">Scroll Speed —</span> <span class="current-row-label">Row 1</span></label>
+          <div class="speed-control">
+            <input type="range" id="speed-slider" min="15" max="240" value="60" oninput="updateRowSpeed(this.value)">
+            <span id="speed-label">60s</span>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <label><span data-i18n="refresh_interval">Refresh Interval —</span> <span class="current-row-label">Row 1</span></label>
+          <div class="speed-control">
+            <input type="range" id="refresh-slider" min="10" max="120" value="15" oninput="updateRowRefresh(this.value)">
+            <span id="refresh-label">15s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alarms -->
+      <div class="modal-section" style="border-top: 1px solid var(--border); padding-top: 20px; margin-top: 10px;">
+        <label data-i18n="settings_alarms">Price Alarms</label>
+        <div class="input-row" style="margin-bottom: 12px; gap: 4px;">
+          <input type="text" id="alarm-symbol" placeholder="AAPL" style="flex: 0 0 65px; padding: 10px 4px; text-align: center;">
+          <select id="alarm-type" style="flex: 0 0 auto; padding: 10px 4px;">
+            <option value="above" data-i18n="alarm_above">&ge; (Above)</option>
+            <option value="below" data-i18n="alarm_below">&le; (Below)</option>
+          </select>
+          <input type="number" id="alarm-price" placeholder="150.00" style="flex: 1; min-width: 60px; padding: 10px 4px;">
+          <button class="add-btn" onclick="addAlarm()" style="flex: 0 0 40px; font-size: 20px; padding: 0;">+</button>
+        </div>
+        <div id="alarms-list" class="watchlist">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

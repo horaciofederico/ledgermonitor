@@ -1,0 +1,11 @@
+{
+  "name": "LED Financial Ticker",
+  "short_name": "LEDTicker",
+  "description": "Real-time digital LED financial ticker for stocks, crypto and ETFs",
+  "start_url": "/index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": []
+}
